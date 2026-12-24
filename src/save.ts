@@ -5,6 +5,7 @@ export const defaults = {
   bpm: 128,
   latency: 0,
   master: 0.74,
+  effects: 0.8,
   haptics: true,
   freePass: false,
   left: false,

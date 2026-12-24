@@ -1,3 +1,4 @@
+import { Effects, type Effect } from './effects'
 import { clamp } from './game.ts'
 
 export type Track = {
@@ -16,6 +17,8 @@ const now = () => performance.now() / 1000
 export class Transport {
   private ctx?: AudioContext
   private master?: GainNode
+  private effects?: Effects
+  private effectLevel = .8
   private analyser?: AnalyserNode
   private data = new Uint8Array(128)
   private reference = now()
@@ -57,7 +60,20 @@ export class Transport {
   setVolume(amount: number) {
     if (this.master) this.master.gain.setTargetAtTime(amount, this.clock, 0.018)
   }
-  unlock() {
+  setEffects(value: number) {
+    this.effectLevel = value
+    if (this.effects) this.effects.volume = value
+  }
+  async prepare() {
+    await this.unlock()
+    this.effects ??= new Effects(this.ctx!, this.master!)
+    this.effects.volume = this.effectLevel
+    await this.effects.load()
+  }
+  effect(event: Effect) {
+    if (this.running) this.effects?.play(event)
+  }
+  private unlock() {
     if (!this.ctx) {
       const seconds = this.seconds
       this.ctx = new AudioContext({ latencyHint: 'interactive' })
@@ -118,6 +134,7 @@ export class Transport {
     if (!this.running) return
     this.elapsed = Math.max(this.elapsed, this.seconds)
     this.running = false
+    this.effects?.stop()
     for (const s of this.tracks) {
       s.player?.stop()
       s.player?.disconnect()
@@ -126,9 +143,9 @@ export class Transport {
   }
   async resume(volume: number) {
     if (this.running) return
-    if (!this.loaded || !this.ctx || volume <= 0 ||
-        !this.tracks.some(s => s.files.length && s.on && s.volume > 0)) {
-      throw new Error('Activez une piste et augmentez son volume pour reprendre.')
+    const hasMusic = this.tracks.some(s => s.files.length && s.on && s.volume > 0)
+    if (!this.ctx || volume <= 0 || (!hasMusic && this.effectLevel <= 0)) {
+      throw new Error('Augmentez le volume général et celui des bruitages ou activez une piste.')
     }
     await this.unlock()
     if (this.ctx.state !== 'running' || document.hidden) {
@@ -192,7 +209,7 @@ export class Transport {
     return path
   }
   bands() {
-    if (this.analyser && this.loaded) {
+    if (this.analyser) {
       this.analyser.getByteFrequencyData(this.data)
       this.spectrum[0] = (this.data[0] + this.data[1]) / 510
       this.spectrum[1] = (this.data[12] + this.data[25] + this.data[36]) / 765

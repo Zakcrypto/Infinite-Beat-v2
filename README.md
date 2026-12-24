@@ -1,6 +1,6 @@
 # Infinite Beat
 
-Jeu de rythme et d’exploration fractale en français. La partie attend une piste audio. Appuyez sur **Choisir ma musique** et sélectionnez un fichier local. La lecture en boucle et le jeu démarrent ensemble. Le tempo initial est de 128 BPM, réglable dans le menu BPM.
+Jeu de rythme et d’exploration fractale en français. Appuyez sur **Jouer avec le son**. Onze bruitages sont intégrés au jeu. Aucun fichier à sélectionner. Le tempo initial est de 128 BPM, réglable dans le menu BPM.
 
 ## Accès au site
 
@@ -57,7 +57,7 @@ Le maintien fonctionne aussi au clavier. Espace ouvre ou ferme la pause. La part
 
 ## Musique
 
-Pendant la partie, l’indicateur près du tempo suit le niveau du mix. Les transitions entre profondeurs conservent la lecture et le réglage du tempo préserve la position dans le morceau. Une interruption audio du navigateur met le jeu en pause. Cliquez sur **BPM** pour régler le mix. Le guide [Intégration audio](public/assets/audio/README.md) explique l’import de boucles et le réglage de la latence. Aucun enregistrement n’est fourni.
+Pendant la partie, l’indicateur près du tempo suit le niveau du mix. Les transitions entre profondeurs conservent la lecture et le réglage du tempo préserve la position dans le morceau. Une interruption audio du navigateur met le jeu en pause. Cliquez sur **BPM** pour régler le mix. Le guide [Intégration audio](public/assets/audio/README.md) explique l’import de boucles et le réglage de la latence. Les [bruitages CC0 de Wyzowl](src/effects/CREDITS.md) accompagnent le lancement, les six gestes, les erreurs, les maintiens, les rotations et les passages. Le volume des effets se règle séparément.
 
 ## Structure du code
 
@@ -67,6 +67,7 @@ Pendant la partie, l’indicateur près du tempo suit le niveau du mix. Les tran
 | src/game.ts | Graphe, fenêtres de précision, motifs, score, Flow |
 | src/input.ts | Pointer Events, clavier, maintien, rotation |
 | src/audio.ts | Transport, décodage, mixage et analyse Web Audio |
+| src/effects.ts et src/effects/ | Échantillons embarqués et lecture interactive des bruitages |
 | src/geometry.ts | Maillages procéduraux, charnières, couronnes et branches |
 | src/materials.ts | Shaders GLSL du métal et de l’orbe |
 | src/scene.ts et src/ornaments.ts | Perspective, animation, transitions, niveaux de détail et fond |
@@ -82,11 +83,11 @@ npm run test:browser
 
 Le second test utilise Chromium avec Playwright. Si nécessaire, installez le navigateur avec `npx playwright install chromium` ou indiquez son exécutable via `CHROMIUM`. Pour changer la cible, indiquez `GAME_URL`.
 
-Les cinq tests de logique couvrent les directions, les seuils, le score, les motifs, la filiation sur 1 000 passages simulés et l’effet de l’ordre des gestes. Le parcours dans Chromium vérifie le blocage avant import, le rejet des fichiers illisibles, le démarrage de la lecture, six glissements tactiles émulés, la souris, le clavier, la pause, la restauration, deux transitions, le mode libre et le traitement de deux WAV silencieux. Le test vérifie les paramètres audio programmés, sans évaluer une composition à l’écoute.
+Les cinq tests de logique couvrent les directions, les seuils, le score, les motifs, la filiation sur 1 000 passages simulés et l’effet de l’ordre des gestes. Le parcours dans Chromium mesure le signal audio au lancement sans import, vérifie les six effets directionnels, le rejet des fichiers illisibles, six glissements tactiles émulés, la souris, le clavier, la pause, la restauration, deux transitions, le mode libre et le traitement de deux WAV silencieux. Le test vérifie les paramètres audio programmés, sans évaluer une composition à l’écoute.
 
 ## Limites de ce prototype
 
-- Les vidéos de référence et les pistes musicales étaient absentes. Le visuel suit le descriptif écrit. Cette distribution ne contient aucun morceau. Le jeu reste à l’accueil jusqu’à l’import.
+- Les vidéos de référence et les pistes musicales étaient absentes. Le visuel suit le descriptif écrit. Cette distribution ne contient aucun morceau. Les bruitages sont jouables immédiatement, indépendamment de la musique.
 - Aucun test sur téléphone physique ni garantie de 60 images par seconde. La qualité Économique réduit la résolution. Les vibrations dépendent du navigateur.
 - Le rendu réutilise un nombre borné d’objets et recentre le monde. L’historique, lui, grandit avec la partie. Le quota local peut limiter les sauvegardes très longues.
 - Aucun mode Challenge, classement en ligne, partage, galerie ou retour à un ancien cœur. La capture PNG et la sauvegarde locale sont disponibles.

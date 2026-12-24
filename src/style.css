@@ -800,3 +800,5 @@ select {
   .intro #launch {bottom: 2vh;gap:3px}
   #begin {min-height:35px;font-size:13px}
 }
+#panel details {margin-top: 20px}
+#panel summary {cursor: pointer;color: var(--gold);padding: 6px 0}

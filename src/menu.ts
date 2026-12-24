@@ -79,7 +79,7 @@ export function setupMenu(
         actions.apply()
       }
     } else {
-      const factor = key === 'master' ? 100 : 1
+      const factor = key === 'master' || key === 'effects' ? 100 : 1
       const value = document.createElement('output')
       value.htmlFor.add(input.id)
       row.append(value)
@@ -98,14 +98,21 @@ export function setupMenu(
   }
   function audioPanel() {
     setting('bpm', 'Tempo', 120, 145, ' BPM')
-    setting('master', 'Volume', 0, 100, ' %')
+    setting('master', 'Volume général', 0, 100, ' %')
+    setting('effects', 'Bruitages', 0, 100, ' %')
     info(
-      'Importez vos propres boucles au tempo choisi. La base joue en continu. Les six autres pistes réagissent aux gestes.',
+      'Les six directions, les rotations et les passages ont leurs propres bruitages.',
       'note',
     )
+    button('Reprendre', close, true)
+    const details = document.createElement('details')
+    details.innerHTML = '<summary>Pistes musicales facultatives</summary>'
+    panel.append(details)
     const status = info(
-      clock.loaded ? 'Audio en mémoire pour cette session.' : 'Choisissez une piste pour reprendre.',
+      clock.loaded ? 'Audio en mémoire pour cette session.' : 'Vous pouvez ajouter une boucle et six couches directionnelles.',
     )
+    details.append(status)
+    details.open = clock.loaded
     clock.tracks.forEach((s, i) => {
       const row = document.createElement('div')
       row.className = 'channel'
@@ -163,13 +170,12 @@ export function setupMenu(
         vol.oninput = () => (s.volume = Number(vol.value) / 100)
         row.append(remove, mix)
       }
-      panel.append(row)
+      details.append(row)
     })
-    info(
+    details.append(info(
       'Fichiers locaux uniquement. Choisissez plusieurs variantes par direction si nécessaire. Un import recale le premier temps à la reprise. Le tempo ne modifie pas la vitesse des fichiers.',
       'note',
-    )
-    button('Reprendre', close, true)
+    ))
   }
   function display(next: Page) {
     if (loading || document.body.classList.contains('intro')) return

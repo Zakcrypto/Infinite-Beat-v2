@@ -47,6 +47,7 @@ function apply() {
   }
   clock.setBpm(prefs.bpm)
   clock.setVolume(prefs.master)
+  clock.setEffects(prefs.effects)
   el('bpm').textContent = String(prefs.bpm)
   for (const key of ['contrast', 'left', 'reduced'] as const)
     document.body.classList.toggle(key, prefs[key])
@@ -114,6 +115,7 @@ const input = bindInput(canvas, view.finger, {
       prefs.freePass,
     )
     if (!action) return
+    clock.effect(action.rating === 'Miss' ? 'miss' : d)
     view.strike(d, clock.seconds, action.rating, fresh)
     if (action.rating !== 'Miss') {
       clock.react(d, game.child(d)!.energy, game.flow)
@@ -130,17 +132,20 @@ const input = bindInput(canvas, view.finger, {
   },
   extend(a: Action) {
     if (game.extend(a)) {
+      clock.effect('extend')
       notify(families[a.d], game.child(a.d)!.energy >= 3 ? 'Passage ouvert' : 'Branche renforcée')
       hud()
       store()
     }
   },
   enter(d) {
+    clock.effect('enter')
     view.enter(d, clock.seconds, clock.bpm, game)
     vibrate(26)
     notify('Passage', families[d], 0.7)
   },
   rotate(angle) {
+    clock.effect('rotate')
     view.orbit += angle
     notify('Rotation', Math.round((angle * 180) / Math.PI) + '°')
   },
@@ -153,8 +158,9 @@ async function resume() {
   canvas.focus({ preventScroll: true })
 }
 setupLaunch(clock, async () => {
-  if (prefs.master === 0) {
-    prefs.master = .74
+  if (!prefs.master || !prefs.effects) {
+    prefs.master ||= .74
+    prefs.effects ||= .8
     apply()
   }
   await resume()

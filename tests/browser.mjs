@@ -14,6 +14,7 @@ const page = await browser.newPage({
   hasTouch: true,
   isMobile: true,
 })
+page.on('filechooser', () => errors.push('Unexpected file chooser'))
 page.on('pageerror', (e) => errors.push(e.message))
 page.on('console', (e) => {
   if (e.type() === 'error') errors.push(e.text())
@@ -54,11 +55,12 @@ function silence() {
   b.writeUInt32LE(16000, 40)
   return { name: 'silence.wav', mimeType: 'audio/wav', buffer: b }
 }
-async function startMusic() {
-  const [picker] = await Promise.all([page.waitForEvent('filechooser'), button('Choisir ma musique')])
-  await picker.setFiles(silence())
+async function startGame() {
+  await button('Jouer avec le son')
   await page.waitForSelector('body:not(.intro)')
-  assert.equal(await page.evaluate(() => window.starts.length), 1)
+  await page.waitForFunction(() => window.peak > .001)
+  assert.equal(await page.evaluate(() => window.effects.length), 1)
+  assert.equal(await page.locator('input[type=file]').count(),0)
 }
 try {
   await page.addInitScript(() => {
@@ -70,8 +72,21 @@ try {
     }
     const start = AudioBufferSourceNode.prototype.start
     window.starts = []
+    window.effects = []
+    window.peak = 0
+    const analyser = AudioContext.prototype.createAnalyser
+    AudioContext.prototype.createAnalyser = function () {
+      const meter = analyser.call(this)
+      const data = new Float32Array(256)
+      setInterval(() => {
+        meter.getFloatTimeDomainData(data)
+        for (const sample of data) window.peak = Math.max(window.peak, Math.abs(sample))
+      }, 5)
+      return meter
+    }
     AudioBufferSourceNode.prototype.start = function (...args) {
-      window.starts.push(args)
+      if (this.loop) window.starts.push(args)
+      else window.effects.push(this.buffer.length)
       window.lastPlayer = this
       return start.apply(this, args)
     }
@@ -82,11 +97,8 @@ try {
   assert.equal(await page.locator('#world').textContent(), 'Origin')
   await key('1')
   assert.equal((await game()).attempts, 0)
-  await page.locator('#song').setInputFiles({name:'invalid.mp3',mimeType:'audio/mpeg',buffer:Buffer.alloc(10)})
-  await page.waitForSelector('#audioStatus.error')
-  assert.equal(await page.evaluate(() => window.starts.length), 0)
-  await startMusic()
-  console.log('OK · audio required, invalid file recovery and immediate playback scheduling')
+  await startGame()
+  console.log('OK · audio signal after a single click, no file selection')
   await page.touchscreen.tap(200, 400)
   assert.equal((await game()).attempts, 0)
   await button('Réglages')
@@ -99,6 +111,8 @@ try {
     assert.equal(saved.nodes[0].history.at(-1)?.d, d)
     assert.equal(saved.nodes[0].children[d], d + 1)
   }
+  assert.equal(await page.evaluate(() => new Set(window.effects.slice(1,7)).size),6)
+  console.log('OK · six distinct directional sounds, peak', await page.evaluate(() => window.peak))
   const first = await game()
   assert.equal(first.combo, 6)
   assert.ok(first.score > 0 && first.flow > 0)
@@ -110,18 +124,17 @@ try {
   await page.keyboard.press('Space')
   await page.waitForSelector('dialog', { state: 'hidden' })
   await page.reload()
-  await startMusic()
+  await startGame()
   await page.waitForSelector('#dots circle')
   assert.equal((await game()).score, first.score)
   await swipe(0, 480)
   await swipe(0, 800)
   await page.waitForFunction(() => document.querySelector('#world').textContent === 'Bloom')
   assert.equal((await game()).active, 1)
-  assert.equal(await page.evaluate(() => window.starts.length), 1)
-  assert.ok(await page.evaluate(() => window.lastPlayer.loop &&
-    window.lastPlayer.context.state === 'running' &&
-    window.lastPlayer.context.currentTime > window.lastPlayer.buffer.duration))
-  console.log('OK · pause, persistence, touch hold, Bloom and continuous audio looping')
+  assert.equal(await page.evaluate(() => window.starts.length), 0)
+  assert.ok(await page.evaluate(() => window.lastPlayer.context.state === 'running' &&
+    window.effects.some(length => length >= window.lastPlayer.context.sampleRate * .98)))
+  console.log('OK · pause, persistence, touch hold, Bloom and portal effect')
   await page.setViewportSize({ width: 1100, height: 720 })
   await page.mouse.move(550, 360)
   await page.mouse.down()
@@ -132,7 +145,7 @@ try {
   await key('4', 480)
   await key('4', 775)
   await page.waitForFunction(() => document.querySelector('#world').textContent === 'Crystal')
-  assert.equal(await page.evaluate(() => window.starts.length), 1)
+  assert.equal(await page.evaluate(() => window.starts.length), 0)
   console.log('OK · mouse, keyboard and second portal without restarting the track')
   await button('Pause')
   await button('Changer de mode')
@@ -141,16 +154,22 @@ try {
   assert.equal((await game()).score, 0)
   assert.equal((await game()).hits, 1)
   await button('Musique et tempo')
-  await button('Retirer · Base')
+  await page.locator('#setting-effects').fill('0')
   await button('Reprendre')
   await page.waitForSelector('#panel .error')
+  await page.locator('#setting-effects').fill('75')
+  await page.locator('summary').click()
+  await page.locator('#panel input[type=file]').first().setInputFiles({name:'invalid.mp3',mimeType:'audio/mpeg',buffer:Buffer.alloc(10)})
+  await page.waitForSelector('#panel details .error')
   await page.locator('#panel input[type=file]').nth(0).setInputFiles(silence())
   await page.waitForSelector('[aria-label="Retirer · Base"]')
   await page.locator('#panel input[type=file]').nth(1).setInputFiles(silence())
   await page.waitForSelector('[aria-label="Retirer · Mélodie"]')
   await page.evaluate(() => window.starts.length = 0)
   await button('Reprendre')
-  await rest()
+  await page.waitForTimeout(1250)
+  assert.ok(await page.evaluate(() => window.lastPlayer.loop &&
+    window.lastPlayer.context.state === 'running'))
   await page.evaluate(() => (window.changes.length = 0))
   await key('1')
   const { changes, starts } = await page.evaluate(() => ({
