@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#050c16" />
+    <title>Infinite Beat · Voyage fractal</title>
+    <link rel="icon" href="/mark.svg" />
+  </head>
+  <body class="intro">
+    <canvas id="dust"></canvas>
+    <main aria-label="Infinite Beat">
+      <canvas
+        id="play"
+        tabindex="0"
+        aria-label="Cœur fractal. Glissez dans six directions ou appuyez sur les touches 1 à 6."
+      ></canvas>
+      <header>
+        <div class="brand">
+          <img src="/mark.svg" alt="" /><span>INFINITE <b>BEAT</b></span>
+        </div>
+        <nav>
+          <button id="audio" aria-label="Musique et tempo" title="Musique et tempo">
+            <svg viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-16v20m4-15v10m4-12v14m4-10v6" /></svg>
+            <span><strong id="bpm">128</strong> BPM</span>
+          </button>
+          <button class="round" id="settings" title="Réglages" aria-label="Réglages">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3.1" />
+              <path
+                d="M10 2h4l.65 2.45 2.2 1.24 2.45-.67 2 3.46-1.8 1.77v3.5l1.8 1.77-2 3.46-2.45-.67-2.2 1.24L14 22h-4l-.65-2.45-2.2-1.24-2.45.67-2-3.46 1.8-1.77v-3.5L2.7 8.48l2-3.46 2.45.67 2.2-1.24z"
+              />
+            </svg>
+          </button>
+          <button class="round" id="pause" title="Pause (Espace)" aria-label="Pause">
+            <svg viewBox="0 0 24 24"><path d="M8.5 5v14m7-14v14" stroke-width="3.4" /></svg>
+          </button>
+        </nav>
+      </header>
+      <div class="location">
+        <div class="cycle">
+          <i></i
+          ><svg viewBox="-20 -20 40 40">
+            <path d="M0 -16L13.86 -8V8L0 16L-13.86 8V-8Z" />
+            <g id="dots"></g>
+            <path fill="currentColor" d="M0 -4L3 0L0 4L-3 0Z" /></svg
+          ><i></i>
+        </div>
+        <h1 id="world">Origin</h1>
+        <div class="depth">Profondeur <span id="depth">01</span></div>
+      </div>
+      <div id="prompt">
+        <svg viewBox="0 0 30 32">
+          <path
+            d="M9 29 3 19q-1-4 3-3l4 4V8a2 2 0 014 0v8-3a2 2 0 014 0v3-1a2 2 0 014 0v2a2 2 0 014 1v5l-2 6M6 9a6 6 0 0112 0"
+          />
+        </svg>
+        <span>Glissez en rythme</span>
+      </div>
+      <div id="feedback" aria-live="polite"></div>
+      <footer>
+        <section id="scoreBlock">
+          <div class="label" id="scoreTitle">Score</div>
+          <div class="number" id="score">000000</div>
+        </section>
+        <section id="flowBlock">
+          <div class="label">Flow</div>
+          <div id="flow"><i></i><i></i><i></i><i></i><i></i></div>
+          <div id="stage">Éveil</div>
+        </section>
+        <section id="comboBlock">
+          <div class="label">Combo</div>
+          <div class="number"><span id="combo">0</span><span id="multiplier">×1</span></div>
+        </section>
+      </footer>
+      <section id="launch" aria-label="Démarrage musical">
+        <input hidden type="file" id="song" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg" />
+        <button id="begin">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4L20 12L6 20Z"/></svg>
+          <span>Choisir ma musique</span>
+        </button>
+        <div id="audioStatus" role="status">MP3, WAV, M4A · Lecture sur votre appareil</div>
+      </section>
+    </main>
+    <dialog id="menu" aria-labelledby="title">
+      <div class="menu-head">
+        <button id="back" aria-label="Retour">‹</button>
+        <h2 id="title"></h2>
+        <button id="close" aria-label="Fermer">×</button>
+      </div>
+      <div id="panel"></div>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
